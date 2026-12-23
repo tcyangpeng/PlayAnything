@@ -5,11 +5,27 @@
 ## 特性
 
 - 支持 AVI、MP4、MOV、M4V、MKV、WebM、FLV、WMV、MPG、TS、RMVB 等常见格式
-- 拖放文件到窗口即可播放，或 `⌘O` 选择文件
+- **播放列表**：一次导入多个文件、多个文件夹（递归扫描子文件夹），按文件名自然排序后**依次自动连播**
+- 拖放即可导入：可以一次把多个文件 / 文件夹拖进窗口
+- `⌘O` 一次可选多个视频文件；`⇧⌘O` 可一次选多个文件夹
 - 单击画面播放/暂停，双击全屏
 - 进度条拖动跳转、0.5×–2× 倍速、音量调节（记忆上次音量）
-- 播放结束 / 出错 / 停止有状态提示
+- 上一首 / 下一首，列表行右键可移除
+- 播放结束 / 出错 / 停止有状态提示；某个文件解码失败会自动跳到下一首
 - 可被 Finder「打开方式」调用（配置 `Support/Info.plist` 后）
+
+## 播放列表怎么用
+
+| 操作 | 方式 |
+|---|---|
+| 导入视频文件 | `⌘O`、空状态「选择文件…」按钮，或把文件拖进窗口 |
+| 导入文件夹（可多选） | `⇧⌘O`、空状态「导入文件夹…」按钮、右侧列表顶部 📁 按钮，或把文件夹拖进窗口 |
+| 播放某一项 | 点击右侧列表中的条目 |
+| 移除某项 | 在列表条目上右键 →「从列表移除」 |
+| 清空列表 | 列表顶部 🗑 按钮，或菜单「清空播放列表」 |
+| 切歌 | `⌘→` 下一首、`⌘←` 上一首（播放超过 3 秒时先重播当前） |
+
+说明：已追加过的文件不会重复加入；列表为空时导入会自动开始播放第一首，非空时追加到末尾。文件夹内的视频按完整路径做自然排序（`1.mp4, 2.mp4, 10.mp4`），子文件夹内容排在其父文件夹之后。
 
 ## 播放内核
 
@@ -37,7 +53,7 @@ SwiftUI 界面
    - Product Name：`PlayAnything`
    - Interface：`SwiftUI`，Language：`Swift`，Deployment Target ≥ macOS 12
 2. File → Add Package Dependencies… 输入 `https://github.com/fugary/vlckit-spm`，版本规则选 **Up to Next Major**，填 `3.7.3`，把产品 **VLCKitSPM** 加到 App target。
-3. 用本仓库 `Sources/PlayAnything/` 下的 5 个 `.swift` 文件替换 Xcode 模板生成的 `PlayAnythingApp.swift` 和 `ContentView.swift`，其余 3 个文件加入工程（勾选 Target Membership）。
+3. 用本仓库 `Sources/PlayAnything/` 下的 `.swift` 文件替换 Xcode 模板生成的 `PlayAnythingApp.swift` 和 `ContentView.swift`，其余文件全部加入工程（勾选 Target Membership），共 7 个源文件。
 4. （可选）在 Signing & Capabilities 中删除 **App Sandbox**，Team 选 "Sign to Run Locally"。
 5. 运行。
 
@@ -52,15 +68,17 @@ swift run
 
 ### 让 Finder「打开方式」支持本应用（可选）
 
-把 `Support/Info.plist` 设置为 target 的 Info.plist，并将 Build Settings 的 `GENERATE_INFOPLIST_FILE` 改为 `NO`。不设置也不影响拖放与 `⌘O`。
+把 `Support/Info.plist` 设置为 target 的 Info.plist，并将 Build Settings 的 `GENERATE_INFOPLIST_FILE` 改为 `NO`。不设置也不影响拖放与导入。
 
 ## 快捷键
 
 | 快捷键 | 功能 |
 |---|---|
-| `⌘O` | 打开文件 |
+| `⌘O` | 导入文件 |
+| `⇧⌘O` | 导入文件夹 |
 | `空格` | 播放 / 暂停 |
-| `←` / `→` | 后退 / 快进 5 秒 |
+| `⌘→` / `⌘←` | 下一首 / 上一首 |
+| `→` / `←` | 快进 / 后退 5 秒 |
 | `⌘.` | 停止 |
 | `⌃⌘F` | 切换全屏 |
 
@@ -72,9 +90,11 @@ PlayAnything/
 ├── Sources/PlayAnything/
 │   ├── PlayAnythingApp.swift         # App 入口与菜单快捷键
 │   ├── AppDelegate.swift             # 激活策略、Finder 打开文件
-│   ├── PlayerEngine.swift            # 播放引擎（封装 VLCMediaPlayer）
+│   ├── PlayerEngine.swift            # 播放引擎（播放列表 + VLCMediaPlayer 封装 + 自动连播）
+│   ├── VideoLibrary.swift            # 视频扩展名识别、文件夹递归扫描、自然排序
 │   ├── VideoSurface.swift            # VLC 渲染目标 NSView + SwiftUI 桥接
-│   └── ContentView.swift             # 主界面与控制栏
+│   ├── PlaylistPanel.swift           # 右侧播放列表栏
+│   └── ContentView.swift             # 主界面、控制栏、文件/文件夹选择、拖放
 └── Support/
     └── Info.plist                    # 视频文档类型关联（可选）
 ```

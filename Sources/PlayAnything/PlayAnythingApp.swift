@@ -12,10 +12,15 @@ struct PlayAnythingApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("打开文件…") {
-                    OpenPanel.pick(engine: engine)
+                Button("导入文件…") {
+                    OpenPanel.pickFiles(engine: engine)
                 }
                 .keyboardShortcut("o", modifiers: .command)
+
+                Button("导入文件夹…") {
+                    OpenPanel.pickFolders(engine: engine)
+                }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
 
                 Divider()
 
@@ -24,6 +29,11 @@ struct PlayAnythingApp: App {
                 }
                 .keyboardShortcut(".", modifiers: .command)
                 .disabled(engine.currentURL == nil)
+
+                Button("清空播放列表") {
+                    engine.clearPlaylist()
+                }
+                .disabled(engine.playlist.isEmpty)
             }
 
             CommandMenu("播放") {
@@ -32,6 +42,20 @@ struct PlayAnythingApp: App {
                 }
                 .keyboardShortcut(.space, modifiers: [])
                 .disabled(engine.currentURL == nil)
+
+                Button("上一首") {
+                    engine.playPrevious()
+                }
+                .keyboardShortcut(.leftArrow, modifiers: .command)
+                .disabled(engine.currentURL == nil)
+
+                Button("下一首") {
+                    engine.playNext()
+                }
+                .keyboardShortcut(.rightArrow, modifiers: .command)
+                .disabled(engine.currentURL == nil)
+
+                Divider()
 
                 Button("快进 5 秒") {
                     engine.skip(by: 5)

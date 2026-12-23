@@ -3,6 +3,25 @@ import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
+// MARK: - 拖放收集器（一次拖入多个文件/文件夹时用）
+
+private final class URLCollector: @unchecked Sendable {
+    private let lock = NSLock()
+    private var urls: [URL] = []
+
+    func append(_ url: URL) {
+        lock.lock()
+        urls.append(url)
+        lock.unlock()
+    }
+
+    func snapshot() -> [URL] {
+        lock.lock()
+        defer { lock.unlock() }
+        return urls
+    }
+}
+
 // MARK: - 主界面
 
 struct ContentView: View {
@@ -11,13 +30,23 @@ struct ContentView: View {
     @State private var isDropTargeted = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            playerArea
-            ControlBar(engine: engine)
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                playerArea
+                ControlBar(engine: engine)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            Rectangle()
+                .fill(Color.white.opacity(0.08))
+                .frame(width: 1)
+
+            PlaylistPanel(engine: engine)
+                .frame(width: 280)
         }
         .background(Color.black)
         .preferredColorScheme(.dark)
-        .frame(minWidth: 760, minHeight: 480)
+        .frame(minWidth: 1040, minHeight: 580)
         .navigationTitle(windowTitle)
         .onAppear(perform: consumePendingOpenRequest)
         .onReceive(NotificationCenter.default.publisher(for: .playAnythingOpenFile)) { note in
@@ -31,10 +60,11 @@ struct ContentView: View {
     }
 
     private var windowTitle: String {
-        if let url = engine.currentURL {
-            return "PlayAnything — \(url.lastPathComponent)"
+        guard let url = engine.currentURL else { return "PlayAnything" }
+        if engine.playlist.count > 1, let index = engine.currentIndex {
+            return "PlayAnything — \(index + 1)/\(engine.playlist.count) · \(url.lastPathComponent)"
         }
-        return "PlayAnything"
+        return "PlayAnything — \(url.lastPathComponent)"
     }
 
     // MARK: 播放区域
@@ -54,7 +84,7 @@ struct ContentView: View {
                     .progressViewStyle(.circular)
                     .controlSize(.large)
                     .tint(.white)
-            } else if let status = engine.statusText, engine.currentURL != nil {
+            } else if let status = engine.statusText {
                 Text(status)
                     .font(.callout)
                     .foregroundStyle(.white.opacity(0.9))
@@ -71,7 +101,7 @@ struct ContentView: View {
                     .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
                     .padding(14)
 
-                Text("松开鼠标播放")
+                Text("松开鼠标导入播放")
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 22)
@@ -95,22 +125,34 @@ struct ContentView: View {
                 .font(.system(size: 54, weight: .light))
                 .foregroundStyle(.white.opacity(0.7))
 
-            Text("把视频文件拖到这里播放")
+            Text("把视频文件或文件夹拖到这里")
                 .font(.title3.weight(.medium))
                 .foregroundStyle(.white.opacity(0.92))
 
-            Text("AVI · MP4 · MOV · MKV · FLV · WMV · WebM 等格式都支持")
+            Text("AVI · MP4 · MOV · MKV · FLV · WMV · WebM 等格式都支持，可一次导入多个文件夹依次播放")
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.55))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 30)
 
-            Button {
-                OpenPanel.pick(engine: engine)
-            } label: {
-                Label("选择文件…", systemImage: "folder")
-                    .padding(.horizontal, 6)
+            HStack(spacing: 10) {
+                Button {
+                    OpenPanel.pickFiles(engine: engine)
+                } label: {
+                    Label("选择文件…", systemImage: "folder")
+                        .padding(.horizontal, 4)
+                }
+                .buttonStyle(.borderedProminent)
+
+                Button {
+                    OpenPanel.pickFolders(engine: engine)
+                } label: {
+                    Label("导入文件夹…", systemImage: "folder.badge.plus")
+                        .padding(.horizontal, 4)
+                }
+                .buttonStyle(.bordered)
             }
             .controlSize(.large)
-            .buttonStyle(.borderedProminent)
             .padding(.top, 8)
         }
         .padding(30)
@@ -125,27 +167,37 @@ struct ContentView: View {
         }
     }
 
+    /// 支持一次拖入多个文件 / 文件夹
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
-        guard let provider = providers.first(where: {
+        let valid = providers.filter {
             $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
-        }) else {
-            return false
         }
+        guard !valid.isEmpty else { return false }
 
         let engine = self.engine
-        provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
-            var url: URL?
-            if let data = item as? Data {
-                url = URL(dataRepresentation: data, relativeTo: nil)
-            } else if let value = item as? URL {
-                url = value
-            } else if let string = item as? String {
-                url = URL(string: string)
+        let collector = URLCollector()
+        let group = DispatchGroup()
+
+        for provider in valid {
+            group.enter()
+            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+                defer { group.leave() }
+                var url: URL?
+                if let data = item as? Data {
+                    url = URL(dataRepresentation: data, relativeTo: nil)
+                } else if let value = item as? URL {
+                    url = value
+                } else if let string = item as? String {
+                    url = URL(string: string)
+                }
+                if let url {
+                    collector.append(url)
+                }
             }
-            guard let url else { return }
-            DispatchQueue.main.async {
-                engine.open(url)
-            }
+        }
+
+        group.notify(queue: .main) {
+            engine.importURLs(collector.snapshot())
         }
         return true
     }
@@ -204,6 +256,19 @@ struct ControlBar: View {
 
     var body: some View {
         HStack(spacing: 12) {
+            // 上一首
+            Button {
+                engine.playPrevious()
+            } label: {
+                Image(systemName: "backward.end.fill")
+                    .font(.system(size: 13))
+                    .frame(width: 22, height: 26)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(engine.currentURL == nil)
+            .help("上一首（⌘←）")
+
             // 播放 / 暂停
             Button {
                 engine.togglePlayPause()
@@ -217,12 +282,25 @@ struct ControlBar: View {
             .disabled(engine.currentURL == nil)
             .help(engine.isPlaying ? "暂停（空格）" : "播放（空格）")
 
+            // 下一首
+            Button {
+                engine.playNext()
+            } label: {
+                Image(systemName: "forward.end.fill")
+                    .font(.system(size: 13))
+                    .frame(width: 22, height: 26)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(engine.currentURL == nil)
+            .help("下一首（⌘→）")
+
             // 停止
             Button {
                 engine.stop()
             } label: {
                 Image(systemName: "stop.fill")
-                    .font(.system(size: 14))
+                    .font(.system(size: 13))
                     .frame(width: 22, height: 26)
                     .contentShape(Rectangle())
             }
@@ -339,32 +417,46 @@ func toggleFullScreen() {
 
 enum OpenPanel {
 
-    static let supportedExtensions: [String] = [
-        "avi", "divx", "mp4", "m4v", "mov", "mkv", "webm", "flv", "wmv", "asf",
-        "mpg", "mpeg", "m2ts", "ts", "mts", "rmvb", "rm", "3gp", "ogv", "vob"
-    ]
-
+    /// 导入多个视频文件（追加到播放列表）
     @MainActor
-    static func pick(engine: PlayerEngine) {
+    static func pickFiles(engine: PlayerEngine) {
         let panel = NSOpenPanel()
         panel.title = "选择视频文件"
-        panel.message = "选择要播放的视频（AVI、MP4、MOV、MKV 等）"
-        panel.prompt = "播放"
-        panel.allowsMultipleSelection = false
+        panel.message = "可一次选择多个视频（AVI、MP4、MOV、MKV 等）"
+        panel.prompt = "导入"
+        panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
         panel.allowsOtherFileTypes = true
 
         var types: [UTType] = [.movie, .video]
-        for ext in supportedExtensions {
+        for ext in VideoLibrary.supportedExtensions {
             if let type = UTType(filenameExtension: ext), !types.contains(type) {
                 types.append(type)
             }
         }
         panel.allowedContentTypes = types
 
-        if panel.runModal() == .OK, let url = panel.url {
-            engine.open(url)
+        if panel.runModal() == .OK, !panel.urls.isEmpty {
+            engine.importURLs(panel.urls)
+        }
+    }
+
+    /// 导入一个或多个文件夹（递归扫描其中的视频，追加到播放列表）
+    @MainActor
+    static func pickFolders(engine: PlayerEngine) {
+        let panel = NSOpenPanel()
+        panel.title = "导入文件夹"
+        panel.message = "选择包含视频的文件夹，会递归扫描子文件夹并按顺序加入播放列表"
+        panel.prompt = "导入"
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = false
+        panel.allowedContentTypes = [.folder]
+
+        if panel.runModal() == .OK, !panel.urls.isEmpty {
+            engine.importURLs(panel.urls)
         }
     }
 }
