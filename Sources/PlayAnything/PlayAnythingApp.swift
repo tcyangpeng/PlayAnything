@@ -12,12 +12,12 @@ struct PlayAnythingApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("导入文件…") {
+                Button("打开文件…") {
                     OpenPanel.pickFiles(engine: engine)
                 }
                 .keyboardShortcut("o", modifiers: .command)
 
-                Button("导入文件夹…") {
+                Button("打开文件夹…") {
                     OpenPanel.pickFolders(engine: engine)
                 }
                 .keyboardShortcut("o", modifiers: [.command, .shift])

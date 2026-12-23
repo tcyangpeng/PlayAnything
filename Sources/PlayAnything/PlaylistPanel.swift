@@ -18,6 +18,8 @@ struct PlaylistPanel: View {
         VStack(spacing: 0) {
             header
             Divider().overlay(Color.white.opacity(0.08))
+            importBar
+            Divider().overlay(Color.white.opacity(0.08))
 
             if engine.playlist.isEmpty {
                 emptyHint
@@ -54,37 +56,49 @@ struct PlaylistPanel: View {
             Spacer(minLength: 0)
 
             Button {
-                OpenPanel.pickFiles(engine: engine)
-            } label: {
-                Image(systemName: "plus")
-                    .frame(width: 22, height: 22)
-                    .contentShape(Rectangle())
-            }
-            .help("导入文件…（⌘O）")
-
-            Button {
-                OpenPanel.pickFolders(engine: engine)
-            } label: {
-                Image(systemName: "folder.badge.plus")
-                    .frame(width: 22, height: 22)
-                    .contentShape(Rectangle())
-            }
-            .help("导入文件夹…（⇧⌘O）")
-
-            Button {
                 engine.clearPlaylist()
             } label: {
                 Image(systemName: "trash")
                     .frame(width: 22, height: 22)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .foregroundStyle(.white.opacity(0.8))
             .disabled(engine.playlist.isEmpty)
             .help("清空播放列表")
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.white.opacity(0.8))
         .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
+    }
+
+    // MARK: 醒目的文字按钮：打开文件 / 打开文件夹
+
+    private var importBar: some View {
+        HStack(spacing: 6) {
+            Button {
+                OpenPanel.pickFiles(engine: engine)
+            } label: {
+                Label("打开文件", systemImage: "doc.badge.plus")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .help("选择一个或多个视频文件（⌘O）")
+
+            Button {
+                OpenPanel.pickFolders(engine: engine)
+            } label: {
+                Label("打开文件夹", systemImage: "folder.badge.plus")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .help("选择一个或多个文件夹，递归导入其中的视频（⇧⌘O）")
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
     }
 
     // MARK: 列表行
@@ -157,7 +171,7 @@ struct PlaylistPanel: View {
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.55))
 
-            Text("点击右上角 + / 文件夹按钮导入视频或整个文件夹，\n也可以把文件或文件夹拖进窗口，按顺序自动连播")
+            Text("点击上方「打开文件 / 打开文件夹」按钮，\n也可以把文件或文件夹拖进窗口，按顺序自动连播")
                 .font(.caption)
                 .multilineTextAlignment(.center)
                 .lineSpacing(2)

@@ -57,6 +57,34 @@ struct ContentView: View {
         .onDrop(of: [UTType.fileURL], isTargeted: $isDropTargeted) { providers in
             handleDrop(providers)
         }
+        .toolbar {
+            ToolbarItemGroup(placement: .automatic) {
+                Button {
+                    OpenPanel.pickFiles(engine: engine)
+                } label: {
+                    Label("打开文件", systemImage: "doc.badge.plus")
+                }
+                .labelStyle(.titleAndIcon)
+                .help("选择一个或多个视频文件（⌘O）")
+
+                Button {
+                    OpenPanel.pickFolders(engine: engine)
+                } label: {
+                    Label("打开文件夹", systemImage: "folder.badge.plus")
+                }
+                .labelStyle(.titleAndIcon)
+                .help("选择一个或多个文件夹，递归导入其中的视频（⇧⌘O）")
+
+                Button {
+                    engine.clearPlaylist()
+                } label: {
+                    Label("清空列表", systemImage: "trash")
+                }
+                .labelStyle(.titleAndIcon)
+                .disabled(engine.playlist.isEmpty)
+                .help("清空播放列表")
+            }
+        }
     }
 
     private var windowTitle: String {
@@ -129,7 +157,7 @@ struct ContentView: View {
                 .font(.title3.weight(.medium))
                 .foregroundStyle(.white.opacity(0.92))
 
-            Text("AVI · MP4 · MOV · MKV · FLV · WMV · WebM 等格式都支持，可一次导入多个文件夹依次播放")
+            Text("AVI · MP4 · MOV · MKV · FLV · WMV · WebM 等格式都支持，可一次打开多个文件夹依次播放")
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.55))
                 .multilineTextAlignment(.center)
@@ -139,7 +167,7 @@ struct ContentView: View {
                 Button {
                     OpenPanel.pickFiles(engine: engine)
                 } label: {
-                    Label("选择文件…", systemImage: "folder")
+                    Label("打开文件…", systemImage: "doc.badge.plus")
                         .padding(.horizontal, 4)
                 }
                 .buttonStyle(.borderedProminent)
@@ -147,13 +175,18 @@ struct ContentView: View {
                 Button {
                     OpenPanel.pickFolders(engine: engine)
                 } label: {
-                    Label("导入文件夹…", systemImage: "folder.badge.plus")
+                    Label("打开文件夹…", systemImage: "folder.badge.plus")
                         .padding(.horizontal, 4)
                 }
                 .buttonStyle(.bordered)
             }
             .controlSize(.large)
             .padding(.top, 8)
+
+            Text("也可以点击窗口顶部工具栏的「打开文件 / 打开文件夹」按钮")
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.4))
+                .padding(.top, 2)
         }
         .padding(30)
     }
