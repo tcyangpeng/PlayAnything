@@ -1,0 +1,19 @@
+# macOS 可忽略项
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# SwiftPM / Xcode 构建产物
+.build/
+.swiftpm/
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+
+# 编辑器
+.idea/
+.vscode/
+*.swp
