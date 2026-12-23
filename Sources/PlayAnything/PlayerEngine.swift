@@ -330,8 +330,8 @@ extension PlayerEngine: VLCMediaPlayerDelegate {
     }
 
     private func syncProgress() {
-        let time = Double(player.time?.intValue ?? 0) / 1000.0
-        let length = Double(player.media?.length?.intValue ?? 0) / 1000.0
+        let time = Double(player.time.intValue) / 1000.0
+        let length = Double(player.media?.length.intValue ?? 0) / 1000.0
 
         currentTime = max(0, time)
         if length > 0 {

@@ -7,9 +7,11 @@ struct PlayAnythingApp: App {
     @StateObject private var engine = PlayerEngine()
 
     var body: some Scene {
+        // 单窗口体验：外部打开文件事件统一交给 AppDelegate 处理，禁止系统为其新建窗口
         WindowGroup {
             ContentView(engine: engine)
         }
+        .handlesExternalEvents(matching: [])
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("打开文件…") {

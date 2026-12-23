@@ -42,11 +42,11 @@ struct ContentView: View {
                 .frame(width: 1)
 
             PlaylistPanel(engine: engine)
-                .frame(width: 280)
+                .frame(width: 320)
         }
         .background(Color.black)
         .preferredColorScheme(.dark)
-        .frame(minWidth: 1040, minHeight: 580)
+        .frame(minWidth: 1120, minHeight: 640)
         .navigationTitle(windowTitle)
         .onAppear(perform: consumePendingOpenRequest)
         .onReceive(NotificationCenter.default.publisher(for: .playAnythingOpenFile)) { note in
@@ -62,25 +62,43 @@ struct ContentView: View {
                 Button {
                     OpenPanel.pickFiles(engine: engine)
                 } label: {
-                    Label("打开文件", systemImage: "doc.badge.plus")
+                    HStack(spacing: 8) {
+                        Image(systemName: "doc.badge.plus")
+                        Text("打开文件")
+                    }
+                    .font(.system(size: 15, weight: .medium))
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
                 }
-                .labelStyle(.titleAndIcon)
+                .buttonStyle(.plain)
                 .help("选择一个或多个视频文件（⌘O）")
 
                 Button {
                     OpenPanel.pickFolders(engine: engine)
                 } label: {
-                    Label("打开文件夹", systemImage: "folder.badge.plus")
+                    HStack(spacing: 8) {
+                        Image(systemName: "folder.badge.plus")
+                        Text("打开文件夹")
+                    }
+                    .font(.system(size: 15, weight: .medium))
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
                 }
-                .labelStyle(.titleAndIcon)
+                .buttonStyle(.plain)
                 .help("选择一个或多个文件夹，递归导入其中的视频（⇧⌘O）")
 
                 Button {
                     engine.clearPlaylist()
                 } label: {
-                    Label("清空列表", systemImage: "trash")
+                    HStack(spacing: 8) {
+                        Image(systemName: "trash")
+                        Text("清空列表")
+                    }
+                    .font(.system(size: 15, weight: .medium))
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
                 }
-                .labelStyle(.titleAndIcon)
+                .buttonStyle(.plain)
                 .disabled(engine.playlist.isEmpty)
                 .help("清空播放列表")
             }
@@ -114,10 +132,10 @@ struct ContentView: View {
                     .tint(.white)
             } else if let status = engine.statusText {
                 Text(status)
-                    .font(.callout)
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 9)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 10)
                     .background(Color.black.opacity(0.6), in: Capsule())
                     .overlay(
                         Capsule().strokeBorder(Color.white.opacity(0.15), lineWidth: 1)
@@ -130,10 +148,10 @@ struct ContentView: View {
                     .padding(14)
 
                 Text("松开鼠标导入播放")
-                    .font(.title3.weight(.semibold))
+                    .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 12)
+                    .padding(.horizontal, 26)
+                    .padding(.vertical, 14)
                     .background(Color.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 10))
             }
         }
@@ -150,16 +168,16 @@ struct ContentView: View {
     private var emptyState: some View {
         VStack(spacing: 14) {
             Image(systemName: "film.stack")
-                .font(.system(size: 54, weight: .light))
-                .foregroundStyle(.white.opacity(0.7))
+                .font(.system(size: 60, weight: .light))
+                .foregroundStyle(.white.opacity(0.85))
 
             Text("把视频文件或文件夹拖到这里")
-                .font(.title3.weight(.medium))
-                .foregroundStyle(.white.opacity(0.92))
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(.white)
 
             Text("AVI · MP4 · MOV · MKV · FLV · WMV · WebM 等格式都支持，可一次打开多个文件夹依次播放")
-                .font(.callout)
-                .foregroundStyle(.white.opacity(0.55))
+                .font(.system(size: 15))
+                .foregroundStyle(.white.opacity(0.78))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 30)
 
@@ -167,16 +185,26 @@ struct ContentView: View {
                 Button {
                     OpenPanel.pickFiles(engine: engine)
                 } label: {
-                    Label("打开文件…", systemImage: "doc.badge.plus")
-                        .padding(.horizontal, 4)
+                    HStack(spacing: 8) {
+                        Image(systemName: "doc.badge.plus")
+                        Text("打开文件…")
+                    }
+                    .font(.system(size: 16, weight: .medium))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
                 }
                 .buttonStyle(.borderedProminent)
 
                 Button {
                     OpenPanel.pickFolders(engine: engine)
                 } label: {
-                    Label("打开文件夹…", systemImage: "folder.badge.plus")
-                        .padding(.horizontal, 4)
+                    HStack(spacing: 8) {
+                        Image(systemName: "folder.badge.plus")
+                        Text("打开文件夹…")
+                    }
+                    .font(.system(size: 16, weight: .medium))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
                 }
                 .buttonStyle(.bordered)
             }
@@ -184,9 +212,9 @@ struct ContentView: View {
             .padding(.top, 8)
 
             Text("也可以点击窗口顶部工具栏的「打开文件 / 打开文件夹」按钮")
-                .font(.caption)
-                .foregroundStyle(.white.opacity(0.4))
-                .padding(.top, 2)
+                .font(.system(size: 13))
+                .foregroundStyle(.white.opacity(0.68))
+                .padding(.top, 4)
         }
         .padding(30)
     }
@@ -288,14 +316,14 @@ struct ControlBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             // 上一首
             Button {
                 engine.playPrevious()
             } label: {
                 Image(systemName: "backward.end.fill")
-                    .font(.system(size: 13))
-                    .frame(width: 22, height: 26)
+                    .font(.system(size: 16, weight: .medium))
+                    .frame(width: 32, height: 34)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -307,8 +335,8 @@ struct ControlBar: View {
                 engine.togglePlayPause()
             } label: {
                 Image(systemName: engine.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 26, height: 26)
+                    .font(.system(size: 22, weight: .semibold))
+                    .frame(width: 38, height: 36)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -320,8 +348,8 @@ struct ControlBar: View {
                 engine.playNext()
             } label: {
                 Image(systemName: "forward.end.fill")
-                    .font(.system(size: 13))
-                    .frame(width: 22, height: 26)
+                    .font(.system(size: 16, weight: .medium))
+                    .frame(width: 32, height: 34)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -333,8 +361,8 @@ struct ControlBar: View {
                 engine.stop()
             } label: {
                 Image(systemName: "stop.fill")
-                    .font(.system(size: 13))
-                    .frame(width: 22, height: 26)
+                    .font(.system(size: 16, weight: .medium))
+                    .frame(width: 32, height: 34)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -343,9 +371,9 @@ struct ControlBar: View {
 
             // 当前时间
             Text(formatTime(displayedTime))
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(width: 56, alignment: .trailing)
+                .font(.system(size: 14, weight: .medium, design: .monospaced))
+                .foregroundStyle(.white)
+                .frame(width: 66, alignment: .trailing)
 
             // 进度条
             Slider(value: positionBinding, in: 0...1) { editing in
@@ -357,15 +385,15 @@ struct ControlBar: View {
                     engine.seek(to: scrubPosition)
                 }
             }
-            .controlSize(.small)
+            .controlSize(.regular)
             .tint(.white)
             .disabled(engine.duration <= 0)
 
             // 总时长
             Text(formatTime(engine.duration))
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.6))
-                .frame(width: 56, alignment: .leading)
+                .font(.system(size: 14, weight: .medium, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 66, alignment: .leading)
 
             // 倍速
             Menu {
@@ -382,8 +410,8 @@ struct ControlBar: View {
                 }
             } label: {
                 Text(currentRateLabel)
-                    .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .frame(width: 42)
+                    .font(.system(size: 14, weight: .medium, design: .monospaced))
+                    .frame(width: 54, height: 26)
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
@@ -391,16 +419,16 @@ struct ControlBar: View {
             .help("播放速度")
 
             // 音量
-            HStack(spacing: 5) {
+            HStack(spacing: 6) {
                 Image(systemName: volumeIcon)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.8))
-                    .frame(width: 16)
+                    .font(.system(size: 15))
+                    .foregroundStyle(.white.opacity(0.95))
+                    .frame(width: 20)
 
                 Slider(value: $engine.volume, in: 0...1)
-                    .controlSize(.small)
+                    .controlSize(.regular)
                     .tint(.white)
-                    .frame(width: 78)
+                    .frame(width: 100)
             }
             .help("音量")
 
@@ -409,16 +437,16 @@ struct ControlBar: View {
                 toggleFullScreen()
             } label: {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.system(size: 13, weight: .medium))
-                    .frame(width: 24, height: 24)
+                    .font(.system(size: 16, weight: .medium))
+                    .frame(width: 32, height: 32)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("全屏（⌃⌘F）")
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 11)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
         .background(Color(white: 0.08))
         .overlay(alignment: .top) {
             Rectangle()
